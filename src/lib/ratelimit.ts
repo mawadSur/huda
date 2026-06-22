@@ -4,6 +4,7 @@
 // isn't protected. Wire KV_REST_API_URL / KV_REST_API_TOKEN to enable.
 
 import { redisConfigured, requireRedisEnv } from "./env";
+import { log } from "./log";
 
 type Limiter = { limit: (key: string) => Promise<{ success: boolean }> };
 
@@ -26,14 +27,17 @@ async function getLimiter(): Promise<Limiter | null> {
 }
 
 // Returns true if the request is allowed. Never throws on a Redis hiccup —
-// fails open so a transient Redis error doesn't break a lesson.
+// fails OPEN (a transient Redis error shouldn't break a learner's lesson) but
+// logs the failure so an outage that silently disables rate limiting is
+// observable and alertable, rather than degrading protection invisibly.
 export async function allowAiRequest(identifier: string): Promise<boolean> {
   try {
     const limiter = await getLimiter();
     if (!limiter) return true;
     const { success } = await limiter.limit(identifier);
     return success;
-  } catch {
+  } catch (e) {
+    log.warn("ratelimit.redis_unavailable_failing_open", { error: String(e) });
     return true;
   }
 }
