@@ -31,6 +31,10 @@ yarn-debug.log*
 # vercel
 .vercel
 
+# supabase CLI local state
+supabase/.temp
+supabase/.branches
+
 # local agent state (Ruflo / Claude Flow)
 .claude/
 .claude-flow/
