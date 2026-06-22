@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+/* ---- Design tokens. Tailwind v4 generates utilities from these:
+   --color-brand-500 → bg-brand-500 / text-brand-500, --font-arabic → font-arabic. */
+@theme {
+  --color-brand-50: #ecfdf5;
+  --color-brand-100: #d1fae5;
+  --color-brand-200: #a7f3d0;
+  --color-brand-300: #6ee7b7;
+  --color-brand-400: #34d399;
+  --color-brand-500: #10b981;
+  --color-brand-600: #059669;
+  --color-brand-700: #047857;
+  --color-brand-800: #065f46;
+  --color-brand-900: #064e3b;
+
+  --color-accent-300: #fcd34d;
+  --color-accent-400: #fbbf24;
+  --color-accent-500: #f59e0b;
+  --color-accent-600: #d97706;
+
+  --color-sand-50: #fbf8f2;
+  --color-sand-100: #f5eee0;
+  --color-sand-200: #ece1cd;
+  --color-ink: #1c1b2e;
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-arabic: var(--font-arabic-cairo), "Noto Naskh Arabic", "Amiri", serif;
+}
+
+html,
+body {
+  background: var(--color-sand-50);
+  color: var(--color-ink);
+}
+
+body {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Arabic text: bigger, with the Arabic font; reads right-to-left. */
+.font-arabic {
+  font-family: var(--font-arabic);
+  direction: rtl;
+}
+
+/* ---- small motion helpers used by the game engine ---- */
+@keyframes pop {
+  0% { transform: scale(0.92); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.animate-pop { animation: pop 0.18s ease-out; }
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-6px); }
+  40%, 80% { transform: translateX(6px); }
+}
+.animate-shake { animation: shake 0.3s ease-in-out; }
+
+@keyframes rise {
+  0% { transform: translateY(8px); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+.animate-rise { animation: rise 0.25s ease-out both; }
