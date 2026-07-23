@@ -161,6 +161,26 @@ describe("POST /api/progress — first completion", () => {
     const json = await res.json();
     expect(json.score).toBe(0);
   });
+
+  it("returns score=0 and stars=0 when correct=0 (zero-score first completion)", async () => {
+    const res = await POST(makeRequest({ lessonId: "alphabet-1", correct: 0, total: 10 }));
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    expect(json.score).toBe(0);
+    expect(json.stars).toBe(0);
+    // XP = 0 correct × 10 + 20 first-completion bonus
+    expect(json.earnedXp).toBe(20);
+    expect(json.firstCompletion).toBe(true);
+  });
+
+  it("floors floating-point correct and total inputs", async () => {
+    // correct=7.8, total=10.2 → floor → 7/10 → score=70, 2 stars
+    const res = await POST(makeRequest({ lessonId: "alphabet-1", correct: 7.8, total: 10.2 }));
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    expect(json.score).toBe(70);
+    expect(json.stars).toBe(2);
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -182,6 +202,30 @@ describe("POST /api/progress — re-completion", () => {
     expect(json.firstCompletion).toBe(false);
     // XP = 5 × 10, no bonus
     expect(json.earnedXp).toBe(50);
+  });
+
+  it("does not downgrade best_score when new score is lower than existing", async () => {
+    // existing best_score=70; new correct=3/10 → score=30 (lower).
+    // The upsert must store Math.max(70, 30) = 70, not 30.
+    mockMaybeSingle.mockResolvedValue({
+      data: { status: "completed", best_score: 70, stars: 2 },
+      error: null,
+    });
+    await POST(makeRequest({ lessonId: "alphabet-1", correct: 3, total: 10 }));
+    const upsertArg = mockUpsert.mock.calls[0][0];
+    expect(upsertArg.best_score).toBe(70);
+  });
+
+  it("does not downgrade stars when new score earns fewer stars", async () => {
+    // existing stars=3 (from a 90% run); new score=50% → 1 star.
+    // The upsert must store Math.max(3, 1) = 3.
+    mockMaybeSingle.mockResolvedValue({
+      data: { status: "completed", best_score: 90, stars: 3 },
+      error: null,
+    });
+    await POST(makeRequest({ lessonId: "alphabet-1", correct: 5, total: 10 }));
+    const upsertArg = mockUpsert.mock.calls[0][0];
+    expect(upsertArg.stars).toBe(3);
   });
 });
 
@@ -259,5 +303,19 @@ describe("GET /api/progress — snapshot", () => {
     mockProfileSingle.mockResolvedValue({ data: null, error: { message: "boom" } });
     const res = await GET();
     expect(res.status).toBe(500);
+  });
+
+  it("coerces null xp and streak to 0 in the response", async () => {
+    vi.mocked(getOptionalUser).mockResolvedValue({ id: "u1" } as never);
+    // Simulate a fresh profile where xp and streak columns are NULL in the DB.
+    mockProfileSingle.mockResolvedValue({
+      data: { xp: null, streak: null, level: "A0" },
+      error: null,
+    });
+    const res = await GET();
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    expect(json.profile.xp).toBe(0);
+    expect(json.profile.streak).toBe(0);
   });
 });

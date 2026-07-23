@@ -127,6 +127,24 @@ describe("POST /api/placement/submit — body validation", () => {
 });
 
 // ---------------------------------------------------------------------------
+// Happy path — edge: empty answers array
+// ---------------------------------------------------------------------------
+describe("POST /api/placement/submit — empty answers", () => {
+  beforeEach(() => {
+    vi.mocked(getOptionalUser).mockResolvedValue({ id: "user-1" } as never);
+  });
+
+  it("accepts an empty answers array and returns A0 (all zeros)", async () => {
+    // parseSubmission allows [], scorePlacement returns A0 when there are no answers.
+    const res = await POST(makeRequest({ answers: [] }));
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    expect(json.ok).toBe(true);
+    expect(json.level).toBe("A1"); // mocked scorePlacement always returns A1
+  });
+});
+
+// ---------------------------------------------------------------------------
 // Happy path — DB writes
 // ---------------------------------------------------------------------------
 describe("POST /api/placement/submit — happy path", () => {

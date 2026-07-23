@@ -62,4 +62,38 @@ describe("isMatchPair", () => {
   it("is false for mismatched indices", () => {
     expect(isMatchPair(0, 2)).toBe(false);
   });
+
+  it("is true at pair index 0 (boundary)", () => {
+    expect(isMatchPair(0, 0)).toBe(true);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Gap: edge cases not in the original suite
+// ---------------------------------------------------------------------------
+describe("checkTypeAnswer — edge cases", () => {
+  it("returns false when accepted list is empty", () => {
+    expect(checkTypeAnswer("bayt", [])).toBe(false);
+  });
+});
+
+describe("checkArrangeOrder — edge cases", () => {
+  it("returns true when both arrays are empty (trivially equal)", () => {
+    expect(checkArrangeOrder([], [])).toBe(true);
+  });
+
+  it("is false when built is empty but correctOrder is not", () => {
+    expect(checkArrangeOrder([], [0, 1])).toBe(false);
+  });
+});
+
+describe("normalizeAnswer — edge cases", () => {
+  it("returns empty string for whitespace-only input", () => {
+    expect(normalizeAnswer("    ")).toBe("");
+  });
+
+  it("is a no-op on Arabic text (no Latin casing to change)", () => {
+    const arabic = "بَيْت";
+    expect(normalizeAnswer(arabic)).toBe(arabic);
+  });
 });

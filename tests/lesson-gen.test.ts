@@ -216,6 +216,63 @@ describe("generateLesson — question normalization", () => {
     const result = await generateLesson(KNOWN_LESSON, VARIETY);
     expect(result.questions.length).toBe(8);
   });
+
+  it("drops listen question with no ttsText", async () => {
+    const qs = [...eightMixedQuestions(), listen({ ttsText: "" })];
+    mockGenerateObject.mockResolvedValue(validRawLesson(qs));
+    const result = await generateLesson(KNOWN_LESSON, VARIETY);
+    expect(result.questions.length).toBe(8);
+  });
+
+  it("drops listen question with fewer than 2 choices", async () => {
+    const qs = [...eightMixedQuestions(), listen({ choices: ["only"] })];
+    mockGenerateObject.mockResolvedValue(validRawLesson(qs));
+    const result = await generateLesson(KNOWN_LESSON, VARIETY);
+    expect(result.questions.length).toBe(8);
+  });
+
+  it("drops arrange question with duplicate correctOrder indices (not a permutation)", async () => {
+    // [0, 0, 1] duplicates index 0 — new Set([0,0,1]).size === 2 !== 3 tokens.
+    const qs = [...eightMixedQuestions(), arrange({ tokens: ["أ", "ب", "ت"], correctOrder: [0, 0, 1] })];
+    mockGenerateObject.mockResolvedValue(validRawLesson(qs));
+    const result = await generateLesson(KNOWN_LESSON, VARIETY);
+    expect(result.questions.length).toBe(8);
+  });
+
+  it("drops arrange question with out-of-bounds correctOrder index", async () => {
+    // tokens has 3 items (indices 0-2); correctOrder [0, 1, 5] has an invalid index 5.
+    const qs = [...eightMixedQuestions(), arrange({ tokens: ["أ", "ب", "ت"], correctOrder: [0, 1, 5] })];
+    mockGenerateObject.mockResolvedValue(validRawLesson(qs));
+    const result = await generateLesson(KNOWN_LESSON, VARIETY);
+    expect(result.questions.length).toBe(8);
+  });
+
+  it("accepts and normalizes a valid flashcard question", async () => {
+    const flashcard = {
+      kind: "flashcard",
+      prompt: "Study this word.",
+      arabic: "بَيْت",
+      english: "house",
+      transliteration: "bayt",
+    };
+    const qs = [...eightMixedQuestions(), flashcard];
+    mockGenerateObject.mockResolvedValue(validRawLesson(qs));
+    const result = await generateLesson(KNOWN_LESSON, VARIETY);
+    const fc = result.questions.find((q) => q.kind === "flashcard");
+    expect(fc).toBeDefined();
+    expect((fc as { arabic: string }).arabic).toBe("بَيْت");
+  });
+
+  it("drops flashcard with missing arabic or english", async () => {
+    const noArabic = { kind: "flashcard", prompt: "Study.", arabic: "", english: "house" };
+    const noEnglish = { kind: "flashcard", prompt: "Study.", arabic: "بَيْت", english: "" };
+    const qs = [...eightMixedQuestions(), noArabic, noEnglish];
+    mockGenerateObject.mockResolvedValue(validRawLesson(qs));
+    const result = await generateLesson(KNOWN_LESSON, VARIETY);
+    // Both malformed flashcards are dropped; 8 base questions survive.
+    expect(result.questions.filter((q) => q.kind === "flashcard").length).toBe(0);
+    expect(result.questions.length).toBe(8);
+  });
 });
 
 // ---------------------------------------------------------------------------

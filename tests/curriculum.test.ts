@@ -112,4 +112,24 @@ describe("starsForScore boundaries", () => {
     expect(starsForScore(0)).toBe(0);
     expect(starsForScore(100)).toBe(3);
   });
+
+  it("returns 3 for scores above 100 (over-perfect, should not crash)", () => {
+    expect(starsForScore(110)).toBe(3);
+  });
+
+  it("returns 0 for negative scores", () => {
+    expect(starsForScore(-1)).toBe(0);
+  });
+
+  it("returns 0 for NaN (all comparisons with NaN are false)", () => {
+    expect(starsForScore(NaN)).toBe(0);
+  });
+});
+
+describe("startingLessonForLevel — fallback", () => {
+  it("falls back to alphabet-1 for a level with no matching lesson", () => {
+    // "C1" is not in the curriculum — the implementation returns the first lesson.
+    // @ts-expect-error intentional out-of-range level
+    expect(startingLessonForLevel("C1")).toBe("alphabet-1");
+  });
 });
